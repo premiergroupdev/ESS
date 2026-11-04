@@ -327,7 +327,7 @@ class MenuViewModel extends ReactiveViewModel with ApiViewModel, AuthViewModel {
               Scaffold.of(context).closeDrawer();
             },
           ),
-          if(authService.user?.userId == '99917864' || authService.user?.userId == '99938' || authService.user?.userId == '999850' || authService.user?.userId == '99946879' )
+          if (authService.user?.is_dir_loan == 'yes')
             CustomMenuItem(
               label: "Director Loan Approvals",
               isParent: false,

@@ -1,25 +1,47 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
-import 'package:ess/Ess_App/src/services/local/navigation_service.dart';
-// import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:ess/360_survey_App/Screens/Login/Login_screen_view.dart';
-import 'package:ess/Ess_App/src/styles/app_colors.dart';
+import 'package:ess/Ess_App/src/services/local/navigation_service.dart';
 import 'package:ess/Learning_management_system/Screens/Lms_Dashboard/Lms_dashboard_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:package_info/package_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '360_survey_App/Api_services/data/Local_services/Session.dart';
 import '360_survey_App/Screens/Dashboard/Dashboard_view.dart';
 import 'Ess_App/src/configs/app_setup.locator.dart';
-import 'Ess_App/src/services/local/auth_service.dart';
-import 'Ess_App/src/services/remote/api_service.dart';
-import 'package:http/http.dart' as http;
 import 'Ess_App/src/models/api_response_models/user.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'Ess_App/src/views/local_db.dart';
-import 'Timer.dart';
+import 'Ess_App/src/services/local/auth_service.dart';
 
+/// Colors used only on this screen.
+class _HubColors {
+  static const Color title = Color(0xFF0B1B3A);
+  static const Color subtitle = Color(0xFF3A4A63);
+  static const Color accent = Color(0xFF2E9B3E);
+}
+
+/// Display info for one app card.
+class _HubItem {
+  final String key; // menu_name coming from the API
+  final String title;
+  final String subtitle;
+  final List<Color> gradient;
+  final Widget icon;
+
+  const _HubItem({
+    required this.key,
+    required this.title,
+    required this.subtitle,
+    required this.gradient,
+    required this.icon,
+  });
+}
 
 class AppMenu extends StatefulWidget {
   AppMenu({Key? key}) : super(key: key);
@@ -29,24 +51,69 @@ class AppMenu extends StatefulWidget {
 }
 
 class _AppMenuState extends State<AppMenu> {
-  AuthService? authService;
-  AuthService _authService = locator<AuthService>();
+  final AuthService _authService = locator<AuthService>();
   User? get currentUser => _authService.user;
-  DateTime? lastApiCallTime;
-  DatabaseHelper database = DatabaseHelper();
-  ApiService api = ApiService();
-  DateTime? lastLocationUpdateTime;
-  String? userid;
-  final currentTimes = DateTime.now();
-  String currentTime = DateTime.now().toIso8601String().substring(11, 16);
+
   List data = [];
   bool isloading = false;
-  bool isDialogShown = false;
-  bool? isDialogShownPref;
-  String version='';
+  bool loadFailed = false;
+  String version = '';
+
+  // Card look for every app. The API (menu_name) still decides WHICH apps show.
+  static final List<_HubItem> _items = [
+    _HubItem(
+      key: 'ESS',
+      title: 'E.S.S',
+      subtitle: 'Employee Self Service',
+      gradient: const [Color(0xFF8CC63F), Color(0xFF3F9A2B)],
+      icon: const Icon(Icons.people_outline_rounded, color: Colors.white, size: 34),
+    ),
+    _HubItem(
+      key: '360 FEEDBACK',
+      title: '360° Feedback',
+      subtitle: 'Performance & Development',
+      gradient: const [Color(0xFF35B8F2), Color(0xFF1360B8)],
+      icon: Container(
+        width: 41,
+        height: 41,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+        child: const Text(
+          '360°',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+        ),
+      ),
+    ),
+    _HubItem(
+      key: 'LMS',
+      title: 'Premier Smart\nLearning Academy',
+      subtitle: 'Training & Learning',
+      gradient: const [Color(0xFFFFB347), Color(0xFFE86A00)],
+      icon: const Icon(Icons.school_outlined, color: Colors.white, size: 35),
+    ),
+    _HubItem(
+      key: 'CHATBOT',
+      title: 'Chatbot',
+      subtitle: 'Get Instant Support',
+      gradient: const [Color(0xFF3ED16F), Color(0xFF14963A)],
+      icon: const Icon(Icons.chat_rounded, color: Colors.white, size: 33),
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    fetchdata();
+    version_no();
+  }
 
   Future<List> Api() async {
-    var response = await http.get(Uri.parse("https://premierspulse.com/ess/scripts/dashboard_script.php"));
+    var response = await http.get(
+      Uri.parse("https://premierspulse.com/ess/scripts/dashboard_script.php"),
+    );
     if (response.statusCode == 200) {
       var data = jsonDecode(response.body);
       return data['Forms'] as List<dynamic>;
@@ -57,260 +124,451 @@ class _AppMenuState extends State<AppMenu> {
   Future<void> fetchdata() async {
     setState(() {
       isloading = true;
+      loadFailed = false;
     });
-    data = await Api();
-    setState(() {
-      isloading = false;
-    });
+
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      data = await Api().timeout(const Duration(seconds: 15));
+      if (data.isNotEmpty) {
+        await prefs.setString('app_menu_cache', jsonEncode(data));
+      }
+    } catch (e) {
+      print('App menu fetch error: $e');
+      // Server unreachable: fall back to the last list we saved.
+      final cached = prefs.getString('app_menu_cache');
+      if (cached != null) {
+        data = jsonDecode(cached) as List;
+      } else {
+        data = [];
+        loadFailed = true;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => isloading = false);
   }
 
-  Future<void> Dialogbox(BuildContext context) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    isDialogShownPref = prefs.getBool('isDialogShown');
+  void version_no() async {
+    PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    if (!mounted) return;
+    setState(() => version = packageInfo.version.split('-').first.trim());
+  }
 
-    if (isDialogShownPref == null) {
-      showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: Center(
-              child: Text(
-                'Background Location Permission',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            content: Text(
-              'We use your background location to mark your check-in when you arrive at the premises. '
-                  'Your data is secure and used solely for this purpose.',
-            ),
-            actions: <Widget>[
-              TextButton(
-                child: Text('OK'),
-                onPressed: () async {
-                  Navigator.of(context).pop();
-                  await prefs.setBool('isDialogShown', true);
-                },
-              ),
-            ],
-          );
-        },
-      );
+  String _norm(dynamic v) => v.toString().trim().toUpperCase();
+
+  /// Cards to show: API order is ignored, design order is used.
+  List<_HubItem> get _visibleItems {
+    final names = data.map((e) => _norm(e['menu_name'])).toSet();
+    return _items.where((i) => names.contains(i.key)).toList();
+  }
+
+  Future<void> _open(_HubItem item) async {
+    switch (item.key) {
+      case 'ESS':
+        if (currentUser?.userName == null) {
+          NavService.login();
+        } else {
+          NavService.dashboard();
+        }
+        break;
+
+      case '360 FEEDBACK':
+        if (UserData.username == null) {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => Login_servey_app()));
+        } else {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => DashboardScreen()));
+        }
+        break;
+
+      case 'LMS':
+        Sharedprefrence sp = Sharedprefrence();
+        await sp.getlmsdata();
+        if (!mounted) return;
+        Navigator.push(context, MaterialPageRoute(builder: (context) => lms_Dashboard()));
+        break;
+
+      case 'CHATBOT':
+        final uri = Uri.parse('https://wa.me/03348788282?text=Hi');
+        try {
+          final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+          if (!opened && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not open WhatsApp')),
+            );
+          }
+        } catch (e) {
+          print('Chatbot launch error: $e');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not open WhatsApp')),
+            );
+          }
+        }
+        break;
     }
   }
 
   @override
-  void initState() {
-    super.initState();
-    fetchdata();
-    version_no();
-  }
-  void version_no() async {
-    PackageInfo packageInfo = await PackageInfo.fromPlatform();
-    version = packageInfo.version.split('-').first.trim();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-     // backgroundColor: Colors.blue.shade50,
-      drawerEnableOpenDragGesture: false,
-      body: isloading
-          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
-          : Stack(
-            children: [
-              Container(
-                height: 380,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.only(
-                    bottomRight: Radius.circular(30),
-                    bottomLeft: Radius.circular(30),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.2),
-                      blurRadius: 4,
-                      spreadRadius: 2,
-                      offset: Offset(2, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  //   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset("assets/images/loho.png", height: 130, width: 130),
-                    ),
-
-
-
-                    Container(
-                        height: 100,
-                        child: TimerScreen()),
-                    Text(
-                      "All Apps",
-                    style: GoogleFonts.poppins(
-                      color: AppColors.white,
-
-                      fontSize: 18,
-                    ),
-                    ),
-                  ],
-                ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        drawerEnableOpenDragGesture: false,
+        backgroundColor: const Color(0xFFE8F6E6),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Background image
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/app_background.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
               ),
+            ),
+            Positioned.fill(
+              child: SafeArea(
+                child: isloading
+                    ? const Center(child: CircularProgressIndicator(color: _HubColors.accent))
+                    : _buildContent(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-              Column(
+  Widget _buildContent() {
+    final items = _visibleItems;
 
-                    children: [
-            // 🔷 Top Header (was previously in Positioned)
-
-            // SizedBox(height: 20,),
-            // ClipRRect(
-            //   borderRadius: BorderRadius.circular(12),
-            //   child: Image.asset("assets/images/loho.png", height: 130, width: 130),
-            // ),
-            SizedBox(height: 270,),
-            // Column(
-            //   mainAxisAlignment: MainAxisAlignment.center,
-            //   crossAxisAlignment: CrossAxisAlignment.center,
-            //   children: [
-            //     Text("All Apps", style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 22),),
-            //   ],
-            // ),
-            // 🔷 GridView in Expanded (below header)
-            Expanded(
-              child: GridView.builder(
-                gridDelegate:  SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 20,
-                  mainAxisSpacing: 20,
-                ),
-                padding: const EdgeInsets.all(16),
-                physics: NeverScrollableScrollPhysics(),
-                itemCount: data.length,
-                itemBuilder: (context, index) {
-                  var datalist = data[index];
-                  return GestureDetector(
-                    onTap: () async {
-                      // Your onTap logic
-                      if (datalist['menu_name'] == "ESS") {
-                        // FirebaseFirestore firestore = FirebaseFirestore.instance;
-                        // PackageInfo packageInfo = await PackageInfo.fromPlatform();
-                        // DocumentSnapshot doc = await firestore.collection('version_controlling').doc('G27Xr3d0efCHgf2QUSYW').get();
-                        // String version = packageInfo.version.split('-').first.trim();
-                        // String firebaseversion = Platform.isAndroid ? doc['andriod'] : doc['ios'];
-
-                        // if (version == firebaseversion) {
-                          if (currentUser?.userName == null) {
-                            NavService.login();
-                          } else {
-                            NavService.dashboard();
-                          }
-                        // } else {
-                        //   showDialog(
-                        //     context: context,
-                        //     builder: (context) => AlertDialog(
-                        //       backgroundColor: AppColors.primary,
-                        //       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        //       title: Text(
-                        //         "Update Application",
-                        //         style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                        //         textAlign: TextAlign.center,
-                        //       ),
-                        //       content: Text(
-                        //         "Latest Version is available at Store\nNew App Version: ($firebaseversion)",
-                        //         style: TextStyle(color: Colors.white),
-                        //       ),
-                        //       actions: <Widget>[
-                        //         TextButton(
-                        //           child: Text("Update Now", style: TextStyle(color: Colors.white)),
-                        //           onPressed: () async {
-                        //             String url ='';
-                        //             if(Platform.isAndroid) {
-                        //                url = "https://play.google.com/store/apps/details?id=com.premiergroup.ess";
-                        //             }
-                        //             else {
-                        //                url = "https://apps.apple.com/app/id6746352124";
-                        //             }
-                        //             if (await canLaunchUrl(Uri.parse(url))) {
-                        //               await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-                        //             } else {
-                        //               print("Could not launch $url");
-                        //             }
-                        //           },
-                        //         ),
-                        //       ],
-                        //     ),
-                        //   );
-                        // }
-                      }
-
-                      if (datalist['menu_name'] == "360 Feedback") {
-                        if (UserData.username == null) {
-                          Navigator.push(context, MaterialPageRoute(builder: (context) => Login_servey_app()));
-                        } else {
-                          Navigator.push(context, MaterialPageRoute(builder: (context) => DashboardScreen()));
-                        }
-                      }
-
-                      if (datalist['menu_name'] == "LMS") {
-                        Sharedprefrence sp = Sharedprefrence();
-                        await sp.getlmsdata();
-                        Navigator.push(context, MaterialPageRoute(builder: (context) => lms_Dashboard()));
-                      }
-
-                      if (datalist['menu_name'] == "CHATBOT") {
-                        final url = 'https://wa.me/03348788282?text=Hi';
-                        await launch(url);
-                      }
-                    },
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: ConstrainedBox(
+          // content is at least as tall as the screen, so spacers can spread it out
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 20),
+          child: IntrinsicHeight(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Logo pill
+                Center(
+                  child: Transform.translate(
+                    offset: const Offset(0, 25),
                     child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withOpacity(0.2),
-                            blurRadius: 4,
-                            spreadRadius: 2,
-                            offset: Offset(2, 2),
+                            color: Colors.black.withOpacity(0.08),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Image.network(datalist['menu_logo'], height: 110, width: 110),
-                            SizedBox(height: 8),
-                            SizedBox(height: 8),
+                      child: Image.asset('assets/images/loho.png', height: 46, fit: BoxFit.contain),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Spacer(flex: 2),
 
-                          ],
+                // Welcome
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        width: 4,
+                        decoration: BoxDecoration(
+                          color: _HubColors.accent,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ),
-                      Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Text("Version: ${version}",style: GoogleFonts.poppins(
-                          color: AppColors.primary,
-
-                          fontSize: 14,
-                        ),),
-                      )
-
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome Back!',
+                            style: GoogleFonts.poppins(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              color: _HubColors.title,
+                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            'Your Premier App Hub',
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: _HubColors.subtitle,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
+                ),
+                // const SizedBox(height: 12),
+                const Spacer(flex: 1),
 
+                const _LiveClockCard(),
+                const SizedBox(height: 12),
+                const Spacer(flex: 1),
 
-            ]
+                // App cards
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.55),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white.withOpacity(0.8)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: items.isEmpty
+                      ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Icon(
+                          loadFailed ? Icons.wifi_off_rounded : Icons.apps_rounded,
+                          size: 40,
+                          color: _HubColors.subtitle,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          loadFailed
+                              ? 'Could not connect to the server.\nPlease check your internet connection.'
+                              : 'No apps available right now',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(color: _HubColors.subtitle),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: fetchdata,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Retry'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _HubColors.accent,
+                            foregroundColor: Colors.white,
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                      : Column(
+                    children: [
+                      for (int i = 0; i < items.length; i++) ...[
+                        _AppCard(item: items[i], onTap: () => _open(items[i])),
+                        if (i != items.length - 1) const SizedBox(height: 10),
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+                const Spacer(flex: 3),
+                Center(
+                  child: Text(
+                    version.isEmpty ? '' : 'Version: $version',
+                    style: GoogleFonts.poppins(fontSize: 12.5, color: _HubColors.subtitle),
+                  ),
+                ),
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One row card: icon tile, title, subtitle, chevron.
+class _AppCard extends StatelessWidget {
+  final _HubItem item;
+  final VoidCallback onTap;
+
+  const _AppCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withOpacity(0.9),
+      borderRadius: BorderRadius.circular(18),
+      elevation: 0,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 62,
+                height: 62,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(17),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: item.gradient,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: item.gradient.last.withOpacity(0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: item.icon,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: GoogleFonts.poppins(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
+                        color: _HubColors.title,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.subtitle,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: _HubColors.subtitle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFEAF6EC),
+                  border: Border.all(color: const Color(0xFFBFE3C5)),
+                ),
+                child: const Icon(Icons.chevron_right_rounded, color: _HubColors.accent, size: 22),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Date + live clock card. Only this small widget rebuilds every second.
+class _LiveClockCard extends StatefulWidget {
+  const _LiveClockCard();
+
+  @override
+  State<_LiveClockCard> createState() => _LiveClockCardState();
+}
+
+class _LiveClockCardState extends State<_LiveClockCard> {
+  late Timer _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const tabular = [FontFeature.tabularFigures()];
+
+    return Container(
+      width: double.infinity,
+      height: 62, // fixed height: layout can never change when the time ticks
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.92),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.calendar_month_outlined, color: _HubColors.title, size: 24),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                DateFormat('EEE, dd MMM yyyy').format(_now),
+                maxLines: 1,
+                softWrap: false,
+                style: GoogleFonts.poppins(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: _HubColors.title,
+                  fontFeatures: tabular,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(width: 1, height: 24, color: Colors.black12),
+          const SizedBox(width: 12),
+          const Icon(Icons.access_time_rounded, color: _HubColors.title, size: 24),
+          const SizedBox(width: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              DateFormat('hh:mm:ss a').format(_now),
+              maxLines: 1,
+              softWrap: false,
+              style: GoogleFonts.poppins(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: _HubColors.title,
+                fontFeatures: tabular,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-// import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import 'package:ess/Ess_App/src/base/utils/constants.dart';
 import 'package:ess/Ess_App/src/models/api_response_models/Stats_model.dart';
@@ -117,25 +117,25 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
   // }
 
   // ADD THIS METHOD FOR FAB SETTINGS
-  // Future<void> fetchButtonSettings() async {
-  //   try {
-  //     _buttonSettingsSubscription = FirebaseFirestore.instance
-  //         .collection('app_settings')
-  //         .doc('button_controls')
-  //         .snapshots()
-  //         .listen((doc) {
-  //       if (doc.exists) {
-  //         final data = doc.data()!;
-  //         isButtonVisible = data['button_visible'] ?? false;
-  //         buttonText = data['button_text'] ?? 'Default Text';
-  //         notifyListeners();
-  //         print('✅ FAB Settings updated - Visible: $isButtonVisible, Text: $buttonText');
-  //       }
-  //     });
-  //   } catch (e) {
-  //     print('❌ Error setting up button settings listener: $e');
-  //   }
-  // }
+  Future<void> fetchButtonSettings() async {
+    try {
+      _buttonSettingsSubscription = FirebaseFirestore.instance
+          .collection('app_settings')
+          .doc('button_controls')
+          .snapshots()
+          .listen((doc) {
+        if (doc.exists) {
+          final data = doc.data()!;
+          isButtonVisible = data['button_visible'] ?? false;
+          buttonText = data['button_text'] ?? 'Default Text';
+          notifyListeners();
+          print('✅ FAB Settings updated - Visible: $isButtonVisible, Text: $buttonText');
+        }
+      });
+    } catch (e) {
+      print('❌ Error setting up button settings listener: $e');
+    }
+  }
 
   // Don't forget to cancel in dispose
   @override
@@ -156,7 +156,6 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
   Future<void> fetchDependents() async {
     try {
       loadingDependents = true;
-      notifyListeners();
 
       String empCode = '';
 
@@ -274,7 +273,7 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
 
   Future<void> Fetch_stats(BuildContext context) async {
     try {
-      response = await runBusyFuture(apiService.fetchStats());
+      response = await apiService.fetchStats();
 
       print("Stats: ${response}");
       stats_status = response["statSection"];
@@ -360,12 +359,14 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
   }
 
   init(BuildContext context) async {
+    print('🚀 DASHBOARD INIT CALLED');
     WidgetsFlutterBinding.ensureInitialized();
     setBusy(true);
     // token();
 
     // ADD THIS LINE - Fetch FAB settings from Firebase
-    // await fetchButtonSettings();
+    await fetchButtonSettings();
+
 
 
     //pushNotificationInstant();
@@ -376,7 +377,7 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
     await getAttendanceData(context, 'All');
 
     // ADD DEPENDENTS FETCH HERE
-    /*await fetchDependents();*/
+    await fetchDependents();
 
     SharedPreferences prefs = await SharedPreferences.getInstance();
     double lat = prefs.getDouble('lat') ?? 0.0;
@@ -394,20 +395,17 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
       "On Time": double.parse(dashboard?.totalOntime.toString() ?? "0"),
       "Late": double.parse(dashboard?.totalLates.toString() ?? "0"),
     };
-
-    setBusy(false);
-
-    //debugCurrentUser(); // Add this
-
-    checkbirthday(context);
     filteredData = alldata;
     statuses = alldata.map((e) => e.Attendstatus!).toSet().toList();
-
     statuses.insert(0, "All");
     statuses.insert(statuses.length, "Weekend");
     print("Statuss ${statuses}");
-    // await _requestNotificationPermission(context);
+
     await Fetch_stats(context);
+
+    setBusy(false);
+
+    checkbirthday(context);
   }
 
   int calculateHourDifference(String checkInTime, String checkOutTime) {
@@ -474,7 +472,7 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
   getAttendanceData(BuildContext context, String Status) async {
     alldata.clear();
     all.clear();
-    var newsResponse = await runBusyFuture(apiService.attendance(context, "1"));
+    var newsResponse = await apiService.attendance(context, "1");
     newsResponse.when(success: (dataNew) async {
       if ((dataNew.forms?.length ?? 0) > 0) {
         // Create a temporary list to hold and sort the data
@@ -663,7 +661,7 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
   }
 
   getDashboardData(BuildContext context) async {
-    var newsResponse = await runBusyFuture(apiService.dashboard(context));
+    var newsResponse = await apiService.dashboard(context);
     newsResponse.when(success: (data) async {
       if (data.email != null) {
         dashboard = data;
@@ -676,7 +674,7 @@ class DashboardViewModel extends ReactiveViewModel with AuthViewModel, ApiViewMo
   }
 
   getgoal(BuildContext context,) async {
-    var newsResponse = await runBusyFuture(apiService.mygoal(context));
+    var newsResponse = await apiService.mygoal(context);
     newsResponse.when(success: (data) async {
       Goal = data.approvalListvisit.toList();
     }, failure: (error) {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:ess/Ess_App/src/services/local/auth_service.dart';
 import 'package:ess/Ess_App/src/services/remote/api_service.dart';
@@ -55,6 +56,14 @@ Future<void> checkApiLevel() async {
 /// ============================
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    print('Firebase init failed: $e');
+  }
 
   await checkApiLevel();
   await DBHelper.getNotificationCount();

@@ -1,4 +1,3 @@
-
 class Appurl {
   static const baseurl='https://360.premierspulse.com/scripts/';
   static const lmsbaseurl='https://lms.premierspulse.com/appApis/';

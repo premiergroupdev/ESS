@@ -18,20 +18,21 @@ class User {
   String? dob;
   int? is_qms;
   int? is_pdms;
+  String? is_dir_loan;
 
   User(
       {this.casualLeaves,
-      this.sickLeaves,
-      this.annualLeaves,
-      this.userId,
-      this.userName,
-      this.email,
-      this.loginStatus,
-      this.loginMsg,
-      this.AdvFinApp,
-         this.brcode,
+        this.sickLeaves,
+        this.annualLeaves,
+        this.userId,
+        this.userName,
+        this.email,
+        this.loginStatus,
+        this.loginMsg,
+        this.AdvFinApp,
+        this.brcode,
         this.member_designation,
-         this.role,
+        this.role,
         this.memberAccess,
         this.att_lat,
         this.att_lon,
@@ -39,6 +40,7 @@ class User {
         this.dob,
         this.is_qms,
         this.is_pdms,
+        this.is_dir_loan,
       });
 
   User.fromJson(Map<String, dynamic> json) {
@@ -61,6 +63,7 @@ class User {
     dob= json['dob'];
     is_qms= json['is_qms'];
     is_pdms = json['is_pdms'];
+    is_dir_loan = json['is_dir_loan'];
   }
 
   Map<String, dynamic> toJson() {
@@ -84,6 +87,7 @@ class User {
     data['dob']=this.dob;
     data['is_qms']=this.is_qms;
     data['is_pdms'] = this.is_pdms;
+    data['is_dir_loan'] = this.is_dir_loan;
     return data;
   }
 }
