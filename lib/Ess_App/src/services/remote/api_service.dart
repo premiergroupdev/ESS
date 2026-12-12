@@ -66,6 +66,10 @@ class ApiService {
     _apiClient = ApiClient(dio);
   }
 
+  /// Dio returns a Map when the server sends Content-Type: application/json,
+  /// and a String otherwise. Accept both.
+  dynamic _decode(dynamic raw) => raw is String ? jsonDecode(raw) : raw;
+
 
   Future<ApiResult<User>> login(BuildContext context, String email,
       String password) async {
@@ -74,7 +78,7 @@ class ApiService {
         "/login_script.php?username=$email&password=$password",
       );
 
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print(response.data);
       if (response?.statusCode != 200) {
         print("1");
@@ -100,7 +104,7 @@ class ApiService {
         "/insert_token.php?emp_code=${authService.user
             ?.userId}&fcm_token=$token",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -119,7 +123,7 @@ class ApiService {
       var response = await _apiClient?.getReq(
         "/user_script.php?EMPCODE=${authService.user?.userId ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -144,7 +148,7 @@ class ApiService {
           "/my_smart_goals.php?EMPCODE=${authService.user?.userId ?? 000000}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print(data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
@@ -167,7 +171,7 @@ class ApiService {
           "/my_training.php?emp_code=${authService.user?.userId ?? 000000}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -183,7 +187,7 @@ class ApiService {
     try {
       var response = await _apiClient?.getReqwithoutheader("/fetch_member.php");
       print(response?.statusCode);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print(data);
 
       if (response?.statusCode != 200) {
@@ -211,7 +215,7 @@ class ApiService {
           "/fetch_training_name.php",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -235,7 +239,7 @@ class ApiService {
               000000}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       var status = data['status'];
       var trainingCount = data['training_count'];
       if (response?.statusCode != 200) {
@@ -263,7 +267,7 @@ class ApiService {
               ?.userId ?? 000000}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       var status = data['status'];
       var totalWeightage = data['totalWeightage'];
       if (response?.statusCode != 200) {
@@ -291,7 +295,7 @@ class ApiService {
               000000}&goal_name=${goalname}&goal_detail=${goaldetail}&measures=${measures}&weightage=${weightage}&batch_id=${batchid}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       var status = data['status'];
       var totalWeightage = data['status_message'];
       if (response?.statusCode != 200) {
@@ -316,7 +320,7 @@ class ApiService {
           "/fetch_batch_list.php",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       // var datalist = data['Datalist'] as List<dynamic>;
       // var formattedlist = datalist.map((e) => e as Map<String, dynamic>)
       //     .toList();
@@ -344,7 +348,7 @@ class ApiService {
               000000}&training_1=${training1}&training_2=${training2}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       var status = data['status'];
       var status_message = data['status_message'];
 
@@ -368,7 +372,7 @@ class ApiService {
       var response = await _apiClient?.getReq(
         "/fetch_my_attendance.php?EMPCODE=${check == "1" ? authService.user?.userId ?? 000000 :  code ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -389,7 +393,7 @@ class ApiService {
             000000}&lat=${lat}&lon=${long}&time=${time}",
       );
       print(response);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -407,7 +411,7 @@ class ApiService {
       var response = await _apiClient?.getReq(
         "/getOfficeCordinates.php?code=${authService.user?.userId ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -425,7 +429,7 @@ class ApiService {
         "/fetch_leave_approval.php?EMPCODE=${authService.user?.userId ??
             000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -443,7 +447,7 @@ class ApiService {
         "/fetch_visit_approval.php?EMPCODE=${authService.user?.userId ??
             000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -466,7 +470,7 @@ class ApiService {
               000000}",
           headers: headers
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -482,7 +486,7 @@ class ApiService {
   Future<ApiResult<Final_advance>> finaladvanceapproval(BuildContext context) async {
     try {
       var response = await _apiClient?.getReq("/fetch_advance_final_approval.php?EMPCODE=${authService.user?.userId ?? 000000}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         print("1");
         return ApiResult.failure(
@@ -502,7 +506,7 @@ class ApiService {
   Future<ApiResult<dynamic>> advanc_list(BuildContext context) async {
     try {
       var response = await _apiClient?.getReq("/fetch_my_advance.php?EMPCODE=${authService.user?.userId ?? 000000}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         print("1");
         return ApiResult.failure(
@@ -522,7 +526,7 @@ class ApiService {
   Future<ApiResult<Final_advance>> fetch_advance_hod_approval(BuildContext context) async {
     try {
       var response = await _apiClient?.getReq("/fetch_advance_hod_approval.php?EMPCODE=${authService.user?.userId ?? 000000}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         print("1");
         return ApiResult.failure(
@@ -566,7 +570,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -607,7 +611,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -653,7 +657,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -672,7 +676,7 @@ class ApiService {
       var response = await _apiClient?.getReq(
         "/fetch_my_loan.php?EMPCODE=${authService.user?.userId ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -781,7 +785,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -825,7 +829,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -878,7 +882,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -920,7 +924,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -961,7 +965,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -1002,7 +1006,7 @@ class ApiService {
             error: NetworkExceptions.notFound("Response data is null"));
       }
 
-      var data = jsonDecode(response.data!);
+      var data = _decode(response.data!);
       if (response.statusCode != 200) {
         print("Request failed with status code: ${response.statusCode}");
         return ApiResult.failure(
@@ -1115,7 +1119,7 @@ class ApiService {
       );
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1167,7 +1171,7 @@ class ApiService {
       );
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1219,7 +1223,7 @@ class ApiService {
       );
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1277,7 +1281,7 @@ class ApiService {
       );
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1334,7 +1338,7 @@ class ApiService {
       print("/update_travel_status.php?status=${status}&travel_id=${travel_id}&emp_code=${user_code}&approvar_code=${authService.user!.userId}");
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1390,7 +1394,7 @@ class ApiService {
       print("/update_final_copex_status.php?ceo_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}");
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1443,10 +1447,10 @@ class ApiService {
           "/update_dept_head_copex_status.php?dept_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}",
           headers: headers
       );
-    //  print("/update_final_copex_status.php?ceo_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}");
+      //  print("/update_final_copex_status.php?ceo_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}");
 
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1503,7 +1507,7 @@ class ApiService {
 
       if (response?.statusCode == 200) {
         print("1");
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 //print(data);
         return  ApiResult.success(data: data);
       } else {
@@ -1536,7 +1540,7 @@ class ApiService {
 
       if (response?.statusCode == 200) {
         print("1");
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 //print(data);
         return  ApiResult.success(data: data);
       } else {
@@ -1563,11 +1567,11 @@ class ApiService {
           "/update_hod_copex_status.php?hod_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}&copex_type=${copex_type}",
           headers: headers
       );
-    //  print("/update_gm_copex_status.php?gm_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}");
+      //  print("/update_gm_copex_status.php?gm_status=${status}&copid=${copid}&remarks=${remarks}&username=${authService.user!.userName}");
 
       if (response?.statusCode == 200) {
         print("1");
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 //print(data);
         return  ApiResult.success(data: data);
       } else {
@@ -1605,7 +1609,7 @@ class ApiService {
       );
 
       if (res.statusCode == 200) {
-        var data = jsonDecode(res.data);
+        var data = _decode(res.data);
         return ApiResult.success(data: fecthhistory.fromJson(data));
       }
       else {
@@ -1632,7 +1636,7 @@ class ApiService {
       );
 
       if (res.statusCode == 200) {
-        var data = jsonDecode(res.data);
+        var data = _decode(res.data);
         return ApiResult.success(data: hodloanmodel.fromJson(data));
       }
       else {
@@ -1656,9 +1660,9 @@ class ApiService {
               000000}",
           headers: headers
       );
-       print("Status code: ${res.statusCode }");
+      print("Status code: ${res.statusCode }");
       if (res.statusCode == 200) {
-        var data = jsonDecode(res.data);
+        var data = _decode(res.data);
         print("Datasss: ${data}");
         return ApiResult.success(data: CeoLoanModel.fromJson(data));
       }
@@ -1689,7 +1693,7 @@ class ApiService {
       );
 
       if (res.statusCode == 200) {
-        var data = jsonDecode(res.data);
+        var data = _decode(res.data);
         print("data: ${data}");
         return ApiResult.success(data: director.fromJson(data));
       }
@@ -1717,7 +1721,7 @@ class ApiService {
           headers: headers
       );
       if (response.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
         return ApiResult.success(data: data);
       }
       else {
@@ -1745,7 +1749,7 @@ class ApiService {
           headers: headers
       );
       if (response.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
         return ApiResult.success(data: data);
       }
       else {
@@ -1771,7 +1775,7 @@ class ApiService {
           headers: headers
       );
       if (response.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
         return ApiResult.success(data: data);
       }
       else {
@@ -1795,7 +1799,7 @@ class ApiService {
         //print("https://premierspulse.com/ess/scripts/adv_fin_approval.php?case_id=$id&final_amount=$amount&status=$status&remarks=$remarks");
       );
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1852,7 +1856,7 @@ class ApiService {
           headers: headers
       );
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1909,7 +1913,7 @@ class ApiService {
           headers: headers
       );
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -1956,7 +1960,7 @@ class ApiService {
 
 
   Future<ApiResult<dynamic>> plan_approval_update(String status, String plan_id,
-    ) async {
+      ) async {
     try {
       var headers = {
         'Authorization': 'Basic RVNTOngyRnN0VnN5eg==',
@@ -1969,7 +1973,7 @@ class ApiService {
           headers: headers
       );
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("code")) {
           // Check if "status" is present in the JSON response
@@ -2028,8 +2032,8 @@ class ApiService {
           headers: headers
       );
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
-print("Approval Data: ${data}");
+        var data = _decode(response.data);
+        print("Approval Data: ${data}");
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
           String responseStatus = data["status"].toString();
@@ -2095,7 +2099,7 @@ print("Approval Data: ${data}");
 
       );
       if (response?.statusCode == 200) {
-        var data = jsonDecode(response.data);
+        var data = _decode(response.data);
 
         if (data != null && data.containsKey("status")) {
           // Check if "status" is present in the JSON response
@@ -2299,7 +2303,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_leave_form.php?EMPCODE=${authService.user?.userId ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -2321,7 +2325,7 @@ print("Approval Data: ${data}");
           "Accept": "application/json",
         },
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -2347,7 +2351,7 @@ print("Approval Data: ${data}");
         },
       );
 
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
 
       if (response?.statusCode != 200) {
         return ApiResult.failure(
@@ -2378,7 +2382,7 @@ print("Approval Data: ${data}");
               000000}&new_password=$password"
       );
       print(response);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -2401,12 +2405,12 @@ print("Approval Data: ${data}");
               000000}&number=$number"
       );
       print(response);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return
           ApiResult.failure(
-            error:
-            NetworkExceptions.notFound(response?.message ?? "Incorrect"));
+              error:
+              NetworkExceptions.notFound(response?.message ?? "Incorrect"));
       }
       return ApiResult.success(data: data['message']
 
@@ -2435,7 +2439,7 @@ print("Approval Data: ${data}");
             .user?.userId}&emp_position=${formData
             .empPosition}&leave_reason=${formData.leaveReason}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         print("1");
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2458,7 +2462,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
           "/apply_annual_planner.php?empcode=${authService.user?.userId ?? 000000}&startDate=${formData.fromDate}&endDate=${formData.toDate}"
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         print("1");
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2480,7 +2484,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_visit.php?EMPCODE=${authService.user?.userId ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error:
@@ -2503,7 +2507,7 @@ print("Approval Data: ${data}");
             .lat}&lon=${formData.lon}&visit_location=${formData
             .visitLocation}&visit_reason=${formData.visitReason}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(
             error: NetworkExceptions.notFound(
@@ -2520,7 +2524,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_capexitem_list.php",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2536,7 +2540,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_mycapexform.php?EMPCODE=${authService.user?.userId ?? 000000}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2573,7 +2577,7 @@ print("Approval Data: ${data}");
 
 
     if (response?.statusCode == 200) {
-      final responseBody = jsonDecode(response.data);
+      final responseBody = _decode(response.data);
       //print('Response Body: $responseBody');
       // Parse and return the data
       return responseBody;
@@ -2599,7 +2603,7 @@ print("Approval Data: ${data}");
             .itemname}&qty=${formData.qty}",
 
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2615,7 +2619,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_branchname.php",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2631,7 +2635,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_regionname.php",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2649,7 +2653,7 @@ print("Approval Data: ${data}");
     try {
       var response = await _apiClient?.getReq(
         "/qms/list_warehouses.php?brcode=${authService.user!.brcode}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2667,7 +2671,7 @@ print("Approval Data: ${data}");
     try {
       var response = await _apiClient?.getReq(
         "https://premierspulse.com/ess/scripts/qms/list_temperature_sheets_si.php?emp_code=${authService.user!.userId}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("data: ${data}");
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2685,7 +2689,7 @@ print("Approval Data: ${data}");
     try {
       var response = await _apiClient?.getReq(
         "https://premierspulse.com/ess/scripts/qms/my_records.php?emp_code=${authService.user!.userId ?? 0000}&start_date=${start_date}&end_date=${end_date}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("data: ${data}");
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2705,7 +2709,7 @@ print("Approval Data: ${data}");
     try {
       var response = await _apiClient?.getReq(
         "https://premierspulse.com/ess/scripts/qms/delete_case.php?caseid=${id}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("data: ${data}");
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2724,7 +2728,7 @@ print("Approval Data: ${data}");
     try {
       var response = await _apiClient?.getReq(
         "https://premierspulse.com/ess/scripts/qms/list_temperature_sheets_pharma.php?emp_code=${authService.user!.userId}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("data: ${data}");
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2749,9 +2753,9 @@ print("Approval Data: ${data}");
   {
     try {
       var response = await _apiClient?.getReq(
-        "/qms/update_si_status.php?record_id=${record_id}&status=${status}"
+          "/qms/update_si_status.php?record_id=${record_id}&status=${status}"
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("data: ${data}");
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2770,7 +2774,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
           "/qms/update_pharma_status.php?record_id=${record_id}&status=${status}"
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("data: ${data}");
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
@@ -2799,7 +2803,7 @@ print("Approval Data: ${data}");
     {
       var response = await _apiClient?.getReq("/qms/add_temp_sheet.php?branch_id=${authService.user!.brcode}&warehouse_id=${warehouse_id}&room_lane=${room_lane}&month_year=${month_year}&thermometer_no=${thermometer_no}&user_id=${authService.user!.userId}",);
       print("/qms/add_temp_sheet.php?branch_id=${authService.user!.brcode}&warehouse_id=${warehouse_id}&room_lane=${room_lane}&month_year=${month_year}&user_id=${authService.user!.userId}");
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print(data);
       if (response?.statusCode != 200)
       {
@@ -2826,7 +2830,7 @@ print("Approval Data: ${data}");
             .brcode}&warehouse_id=${warehouse_id}&room_lane=${room_lane}&month_year=${month_year}",);
       print("/qms/add_temp_sheet.php?branch_id=${authService.user!
           .brcode}&warehouse_id=${warehouse_id}&room_lane=${room_lane}&month_year=${month_year}");
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print(data);
       if (response?.statusCode != 200)
       {
@@ -2848,18 +2852,18 @@ print("Approval Data: ${data}");
     {
       var response = await _apiClient?.getReq(
         "/qms/list_temperature_sheets.php?brcode=${authService.user!.brcode}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200)
       {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
       }
       return ApiResult.success(data: WarehouseListModel.fromJson(data));
-      }
+    }
     catch (e)
-      {
+    {
       return ApiResult.failure(error: NetworkExceptions.getDioException(e)!);
-      }}
+    }}
 
 
   Future<ApiResult<Reservations>> getAllReservations(
@@ -2868,7 +2872,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_all_reservation.php",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -2885,7 +2889,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/ceo_travel_approvals.php?emp_code=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -2906,7 +2910,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fetch_my_expense.php?EMPCODE=9984528",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -2929,7 +2933,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/ceo_copex_approvals.php?emp_code=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -2949,7 +2953,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/gm_copex_approvals.php?emp_code=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -2971,7 +2975,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/hod_copex_approvals.php?emp_code=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -2993,7 +2997,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/dept_head_copex_approvals.php?emp_code=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3013,7 +3017,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/ceo_copex_details.php?copexid=${copex_id}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3034,7 +3038,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/gm_copex_details.php?copexid=${copex_id}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3055,7 +3059,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/your_team_attendance.php?emp_code=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3077,7 +3081,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fnf_submitted_case.php?EMPCODE=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3100,7 +3104,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/all_resignation.php?EMPCODE=${authService.user!.userId}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3122,7 +3126,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/fnf_linemanager_approval.php?emp_code=$empCode&approval_type=$approval_type",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3149,7 +3153,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/hod_copex_details.php?copexid=${copex_id}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3172,7 +3176,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/dept_head_copex_details.php?copexid=${copex_id}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3192,7 +3196,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/copex_quotation_approval.php?copex_id=${copex_id}&copex_product_id=${copex_product_id}&quotation_id=${quotation_id}&vendorprice=${vendorprice}&quote_reason=${quote_reason}&approval_user_name=${authService.user!.userName}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3215,7 +3219,7 @@ print("Approval Data: ${data}");
       var response = await _apiClient?.getReq(
         "/update_copex_expenditure.php?copex_product_id=${product_id}&expenditure_status=${status}",
       );
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       print("Data: ${data}");
       if (response?.statusCode != 200) {
         print("1");
@@ -3243,7 +3247,7 @@ print("Approval Data: ${data}");
             .toString()}&emp_code=${formData.empCode
             .toString()}&remarks=${formData.remarks.toString()}&nop=${formData
             .nop.toString()}&agenda=${formData.agenda.toString()}",);
-      var data = jsonDecode(response?.data);
+      var data = _decode(response?.data);
       if (response?.statusCode != 200) {
         return ApiResult.failure(error: NetworkExceptions.notFound(
             response?.message ?? "Incorrect"));
@@ -3261,7 +3265,7 @@ print("Approval Data: ${data}");
     final String basicAuth = 'Basic ' + base64Encode(utf8.encode('$username:$password'));
     final String url1 = 'https://premierspulse.com/ess/scripts/fetch_stats.php?membercode=${authService.user?.userId}';
     final String url = 'https://premierspulse.com/ess/scripts/fetch_stats.php?membercode=99938';
-print("URl :${url}");
+    print("URl :${url}");
     try {
       final response = await _dio.get(
         url1,
@@ -3271,7 +3275,7 @@ print("URl :${url}");
           },
         ),
       );
-      final data = jsonDecode(response.data);
+      final data = _decode(response.data);
       return data['Datalist'];
     } on DioException catch (e) {
       print('Error: ${e.message}');
@@ -3352,7 +3356,7 @@ print("URl :${url}");
         );
       }
 
-      var data = jsonDecode(response?.data ?? '{}');
+      var data = _decode(response?.data ?? '{}');
       return ApiResult.success(data: data);
 
     } catch (e) {
@@ -3407,7 +3411,7 @@ print("URl :${url}");
         // Try to parse the error response
         try {
           if (response?.data != null) {
-            var errorData = jsonDecode(response!.data!);
+            var errorData = _decode(response!.data!);
             print("Parsed error data: $errorData");
             print("Error message from server: ${errorData['message']}");
           }
@@ -3421,7 +3425,7 @@ print("URl :${url}");
         );
       }
 
-      var data = jsonDecode(response?.data ?? '{}');
+      var data = _decode(response?.data ?? '{}');
       return ApiResult.success(data: data);
 
     } catch (e) {
@@ -3438,7 +3442,7 @@ print("URl :${url}");
         // Try to get the actual error message from response
         if (e.response?.data != null) {
           try {
-            var errorData = jsonDecode(e.response!.data!);
+            var errorData = _decode(e.response!.data!);
             print("Server error message: ${errorData['message']}");
           } catch (_) {
             print("Raw error response: ${e.response!.data}");
@@ -3475,7 +3479,7 @@ print("URl :${url}");
       // Change from: if (response?.statusCode != 200)
       // To: Accept both 200 and 201 as success
       if (response?.statusCode == 200 || response?.statusCode == 201) {
-        var data = jsonDecode(response?.data ?? '{}');
+        var data = _decode(response?.data ?? '{}');
         return ApiResult.success(data: data);
       } else {
         print("POST Error status: ${response?.statusCode}");
@@ -3485,7 +3489,7 @@ print("URl :${url}");
         String errorMessage = "Failed to submit survey (Status: ${response?.statusCode})";
         if (response?.data != null) {
           try {
-            var errorData = jsonDecode(response!.data!);
+            var errorData = _decode(response!.data!);
             errorMessage = errorData['message'] ?? errorMessage;
           } catch (e) {
             errorMessage = response!.data!.toString();
@@ -3552,7 +3556,7 @@ print("URl :${url}");
         );
       }
 
-      var data = jsonDecode(response?.data ?? '{}');
+      var data = _decode(response?.data ?? '{}');
       return ApiResult.success(data: data);
 
     } catch (e) {
@@ -3584,7 +3588,7 @@ print("URl :${url}");
         return getSurveyData('product');
       }
 
-      var data = jsonDecode(response?.data ?? '{}');
+      var data = _decode(response?.data ?? '{}');
       return ApiResult.success(data: data);
 
     } catch (e) {
@@ -3795,7 +3799,7 @@ print("URl :${url}");
         );
       }
 
-      var data = jsonDecode(response?.data ?? '{}');
+      var data = _decode(response?.data ?? '{}');
       return ApiResult.success(data: data);
 
     } catch (e) {
@@ -3826,7 +3830,7 @@ print("URl :${url}");
         );
       }
 
-      var data = jsonDecode(response?.data ?? '{}');
+      var data = _decode(response?.data ?? '{}');
       return ApiResult.success(data: data);
 
     } catch (e) {

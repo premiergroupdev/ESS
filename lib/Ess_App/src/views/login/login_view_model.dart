@@ -10,6 +10,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:stacked/stacked.dart';
+import '../QMS/qms_dashboard_view.dart';
 import 'local/local_db.dart';
 
 class LoginViewModel extends ReactiveViewModel with ApiViewModel, AuthViewModel {
@@ -28,6 +29,7 @@ class LoginViewModel extends ReactiveViewModel with ApiViewModel, AuthViewModel 
   double targetLatitude = 0.0;
   double targetLongitude = 0.0;
   double targetDistance = 0.0;
+  bool forQms = false;
 
   Future<void> checktable () async {
     checktabledata = await  dbHelper.checkTable();
@@ -86,6 +88,24 @@ class LoginViewModel extends ReactiveViewModel with ApiViewModel, AuthViewModel 
       print('Login error: $error');
       Constants.customErrorSnack(context, error.toString());
     });
+  }
+
+
+  bool _qmsDenied(BuildContext context, dynamic data) {
+    if (forQms && data.is_qms != 1) {
+      Constants.customErrorSnack(context, "You don't have access to QMS");
+      return true;
+    }
+    return false;
+  }
+
+  void _openHome(BuildContext context) {
+    if (forQms) {
+      Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => const QmsDashboardView()));
+    } else {
+      NavService.dashboard();
+    }
   }
   // getcordinantes(BuildContext context) async {
   //   var newsResponse = await runBusyFuture(apiService.getcordinantes());

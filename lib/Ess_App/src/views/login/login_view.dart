@@ -14,7 +14,8 @@ import 'Login_with_biometric.dart';
 
 class LoginView extends StatefulWidget {
   final String? msg;
-  LoginView({Key? key, this.msg}) : super(key: key);
+  final bool forQms;
+  LoginView({Key? key, this.msg, this.forQms = false}) : super(key: key);
   @override
   State<LoginView> createState() => _LoginViewState();
 }
@@ -32,6 +33,7 @@ class _LoginViewState extends State<LoginView> {
             ? SupportState.supported
             : SupportState.unSupported));
     super.initState();
+    model.forQms = widget.forQms;
     checkBiometric();
     getAvailableBiometrics();
   }
@@ -327,7 +329,7 @@ class _LoginViewState extends State<LoginView> {
           ],
         ),
       ),
-      viewModelBuilder: () => LoginViewModel(),
+      viewModelBuilder: () => LoginViewModel()..forQms = widget.forQms,
       onModelReady: (model) => model.init(context),
     );
   }

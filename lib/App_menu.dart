@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:ess/360_survey_App/Screens/Login/Login_screen_view.dart';
 import 'package:ess/Ess_App/src/services/local/navigation_service.dart';
 import 'package:ess/Learning_management_system/Screens/Lms_Dashboard/Lms_dashboard_view.dart';
+import 'package:ess/Ess_App/src/views/QMS/qms_dashboard_view.dart';
+import 'package:ess/Ess_App/src/views/QMS/qms_login_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -101,6 +103,14 @@ class _AppMenuState extends State<AppMenu> {
       gradient: const [Color(0xFF3ED16F), Color(0xFF14963A)],
       icon: const Icon(Icons.chat_rounded, color: Colors.white, size: 33),
     ),
+    // NEW: QMS card
+    _HubItem(
+      key: 'QMS',
+      title: 'QMS',
+      subtitle: 'Quality Management System',
+      gradient: const [Color(0xFFA777F7), Color(0xFF6934D6)],
+      icon: const Icon(Icons.assignment_turned_in_outlined, color: Colors.white, size: 34),
+    ),
   ];
 
   @override
@@ -158,9 +168,13 @@ class _AppMenuState extends State<AppMenu> {
   String _norm(dynamic v) => v.toString().trim().toUpperCase();
 
   /// Cards to show: API order is ignored, design order is used.
+  /// QMS is not returned by the API yet, so it is shown whenever the menu
+  /// loaded successfully (an empty list still shows the retry/error state).
   List<_HubItem> get _visibleItems {
     final names = data.map((e) => _norm(e['menu_name'])).toSet();
-    return _items.where((i) => names.contains(i.key)).toList();
+    return _items
+        .where((i) => names.contains(i.key) || (i.key == 'QMS' && data.isNotEmpty))
+        .toList();
   }
 
   Future<void> _open(_HubItem item) async {
@@ -206,6 +220,27 @@ class _AppMenuState extends State<AppMenu> {
           }
         }
         break;
+
+    // QMS has its own login screen (same ESS credentials). Only is_qms == 1 may enter.
+      case 'QMS':
+        if (currentUser?.userName == null) {
+          // not logged in -> separate QMS login (checks is_qms)
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const QmsLoginView()),
+          );
+        } else if (currentUser?.is_qms == 1) {
+          // already logged in (shared session) and allowed
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const QmsDashboardView()),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("You don't have access to QMS")),
+          );
+        }
+        break;
     }
   }
 
@@ -240,172 +275,187 @@ class _AppMenuState extends State<AppMenu> {
     );
   }
 
+  // Screen height (dp) at which the design is shown at 100%. Shorter screens
+  // scale every size down (min 75%) so all 5 cards fit without scrolling.
+  static const double _designHeight = 880;
+
   Widget _buildContent() {
     final items = _visibleItems;
 
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: ConstrainedBox(
-          // content is at least as tall as the screen, so spacers can spread it out
-          constraints: BoxConstraints(minHeight: constraints.maxHeight - 20),
-          child: IntrinsicHeight(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Logo pill
-                Center(
-                  child: Transform.translate(
-                    offset: const Offset(0, 25),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.08),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Image.asset('assets/images/loho.png', height: 46, fit: BoxFit.contain),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Spacer(flex: 2),
+      builder: (context, constraints) {
+        final double s =
+        (constraints.maxHeight / _designHeight).clamp(0.75, 1.0).toDouble();
+        final double fs = (1 + s) / 2; // fonts shrink less than boxes
 
-                // Welcome
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        width: 4,
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(16, 8 * s, 16, 12 * s),
+          child: ConstrainedBox(
+            // content is at least as tall as the screen, so spacers can spread it out
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 20),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Logo pill
+                  Center(
+                    child: Transform.translate(
+                      offset: Offset(0, 25 * s),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16 * s, vertical: 8 * s),
                         decoration: BoxDecoration(
-                          color: _HubColors.accent,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Welcome Back!',
-                            style: GoogleFonts.poppins(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w700,
-                              color: _HubColors.title,
-                              height: 1.2,
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
                             ),
+                          ],
+                        ),
+                        child: Image.asset('assets/images/loho.png',
+                            height: 46 * s, fit: BoxFit.contain),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 14 * s),
+                  const Spacer(flex: 2),
+
+                  // Welcome
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          width: 4,
+                          decoration: BoxDecoration(
+                            color: _HubColors.accent,
+                            borderRadius: BorderRadius.circular(4),
                           ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Welcome Back!',
+                              style: GoogleFonts.poppins(
+                                fontSize: 26 * fs,
+                                fontWeight: FontWeight.w700,
+                                color: _HubColors.title,
+                                height: 1.2,
+                              ),
+                            ),
+                            Text(
+                              'Your Premier App Hub',
+                              style: GoogleFonts.poppins(
+                                fontSize: 15 * fs,
+                                fontWeight: FontWeight.w500,
+                                color: _HubColors.subtitle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(flex: 1),
+
+                  _LiveClockCard(scale: s),
+                  SizedBox(height: 12 * s),
+                  const Spacer(flex: 1),
+
+                  // App cards
+                  Container(
+                    padding: EdgeInsets.all(10 * s),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white.withOpacity(0.8)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: items.isEmpty
+                        ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Icon(
+                            loadFailed ? Icons.wifi_off_rounded : Icons.apps_rounded,
+                            size: 40,
+                            color: _HubColors.subtitle,
+                          ),
+                          const SizedBox(height: 12),
                           Text(
-                            'Your Premier App Hub',
-                            style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: _HubColors.subtitle,
+                            loadFailed
+                                ? 'Could not connect to the server.\nPlease check your internet connection.'
+                                : 'No apps available right now',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.poppins(color: _HubColors.subtitle),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: fetchdata,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Retry'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _HubColors.accent,
+                              foregroundColor: Colors.white,
+                              shape: const StadiumBorder(),
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-                // const SizedBox(height: 12),
-                const Spacer(flex: 1),
-
-                const _LiveClockCard(),
-                const SizedBox(height: 12),
-                const Spacer(flex: 1),
-
-                // App cards
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.55),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withOpacity(0.8)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: items.isEmpty
-                      ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
+                    )
+                        : Column(
                       children: [
-                        Icon(
-                          loadFailed ? Icons.wifi_off_rounded : Icons.apps_rounded,
-                          size: 40,
-                          color: _HubColors.subtitle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          loadFailed
-                              ? 'Could not connect to the server.\nPlease check your internet connection.'
-                              : 'No apps available right now',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(color: _HubColors.subtitle),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: fetchdata,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Retry'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _HubColors.accent,
-                            foregroundColor: Colors.white,
-                            shape: const StadiumBorder(),
-                          ),
-                        ),
+                        for (int i = 0; i < items.length; i++) ...[
+                          _AppCard(item: items[i], scale: s, onTap: () => _open(items[i])),
+                          if (i != items.length - 1) SizedBox(height: 10 * s),
+                        ],
                       ],
                     ),
-                  )
-                      : Column(
-                    children: [
-                      for (int i = 0; i < items.length; i++) ...[
-                        _AppCard(item: items[i], onTap: () => _open(items[i])),
-                        if (i != items.length - 1) const SizedBox(height: 10),
-                      ],
-                    ],
                   ),
-                ),
 
-                const SizedBox(height: 10),
-                const Spacer(flex: 3),
-                Center(
-                  child: Text(
-                    version.isEmpty ? '' : 'Version: $version',
-                    style: GoogleFonts.poppins(fontSize: 12.5, color: _HubColors.subtitle),
+                  SizedBox(height: 10 * s),
+                  const Spacer(flex: 3),
+                  Center(
+                    child: Text(
+                      version.isEmpty ? '' : 'Version: $version',
+                      style: GoogleFonts.poppins(fontSize: 12.5 * fs, color: _HubColors.subtitle),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
 /// One row card: icon tile, title, subtitle, chevron.
+/// [scale] (0.75 – 1.0) shrinks the card so all apps fit on one screen.
 class _AppCard extends StatelessWidget {
   final _HubItem item;
   final VoidCallback onTap;
+  final double scale;
 
-  const _AppCard({required this.item, required this.onTap});
+  const _AppCard({required this.item, required this.onTap, this.scale = 1.0});
 
   @override
   Widget build(BuildContext context) {
+    final double s = scale;
+    final double fs = (1 + s) / 2; // fonts shrink less than boxes
+
     return Material(
       color: Colors.white.withOpacity(0.9),
       borderRadius: BorderRadius.circular(18),
@@ -414,15 +464,15 @@ class _AppCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 13, vertical: 12 * s),
           child: Row(
             children: [
               Container(
-                width: 62,
-                height: 62,
+                width: 62 * s,
+                height: 62 * s,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(17 * s),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -436,9 +486,9 @@ class _AppCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: item.icon,
+                child: Transform.scale(scale: s, child: item.icon),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14 * s),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,7 +496,7 @@ class _AppCard extends StatelessWidget {
                     Text(
                       item.title,
                       style: GoogleFonts.poppins(
-                        fontSize: 16.5,
+                        fontSize: 16.5 * fs,
                         fontWeight: FontWeight.w700,
                         color: _HubColors.title,
                         height: 1.2,
@@ -456,7 +506,7 @@ class _AppCard extends StatelessWidget {
                     Text(
                       item.subtitle,
                       style: GoogleFonts.poppins(
-                        fontSize: 13,
+                        fontSize: 13 * fs,
                         color: _HubColors.subtitle,
                       ),
                     ),
@@ -465,14 +515,14 @@ class _AppCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                width: 32,
-                height: 32,
+                width: 32 * s,
+                height: 32 * s,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: const Color(0xFFEAF6EC),
                   border: Border.all(color: const Color(0xFFBFE3C5)),
                 ),
-                child: const Icon(Icons.chevron_right_rounded, color: _HubColors.accent, size: 22),
+                child: Icon(Icons.chevron_right_rounded, color: _HubColors.accent, size: 22 * s),
               ),
             ],
           ),
@@ -484,7 +534,8 @@ class _AppCard extends StatelessWidget {
 
 /// Date + live clock card. Only this small widget rebuilds every second.
 class _LiveClockCard extends StatefulWidget {
-  const _LiveClockCard();
+  final double scale;
+  const _LiveClockCard({this.scale = 1.0});
 
   @override
   State<_LiveClockCard> createState() => _LiveClockCardState();
@@ -511,10 +562,12 @@ class _LiveClockCardState extends State<_LiveClockCard> {
   @override
   Widget build(BuildContext context) {
     const tabular = [FontFeature.tabularFigures()];
+    final double s = widget.scale;
+    final double fs = (1 + s) / 2; // fonts shrink less than boxes
 
     return Container(
       width: double.infinity,
-      height: 62, // fixed height: layout can never change when the time ticks
+      height: 62 * s, // fixed height: layout can never change when the time ticks
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.92),
@@ -529,7 +582,7 @@ class _LiveClockCardState extends State<_LiveClockCard> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.calendar_month_outlined, color: _HubColors.title, size: 24),
+          Icon(Icons.calendar_month_outlined, color: _HubColors.title, size: 24 * fs),
           const SizedBox(width: 10),
           Expanded(
             child: FittedBox(
@@ -540,7 +593,7 @@ class _LiveClockCardState extends State<_LiveClockCard> {
                 maxLines: 1,
                 softWrap: false,
                 style: GoogleFonts.poppins(
-                  fontSize: 13.5,
+                  fontSize: 13.5 * fs,
                   fontWeight: FontWeight.w500,
                   color: _HubColors.title,
                   fontFeatures: tabular,
@@ -549,9 +602,9 @@ class _LiveClockCardState extends State<_LiveClockCard> {
             ),
           ),
           const SizedBox(width: 8),
-          Container(width: 1, height: 24, color: Colors.black12),
+          Container(width: 1, height: 24 * s, color: Colors.black12),
           const SizedBox(width: 12),
-          const Icon(Icons.access_time_rounded, color: _HubColors.title, size: 24),
+          Icon(Icons.access_time_rounded, color: _HubColors.title, size: 24 * fs),
           const SizedBox(width: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -560,7 +613,7 @@ class _LiveClockCardState extends State<_LiveClockCard> {
               maxLines: 1,
               softWrap: false,
               style: GoogleFonts.poppins(
-                fontSize: 15.5,
+                fontSize: 15.5 * fs,
                 fontWeight: FontWeight.w700,
                 color: _HubColors.title,
                 fontFeatures: tabular,

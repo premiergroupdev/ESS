@@ -3,8 +3,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
 import '../../models/api_response_models/warehouse_list_model.dart';
-import '../../shared/top_app_bar.dart';
-import '../../styles/app_colors.dart';
+import 'qms_widgets.dart';
+import 'qms_app_colors.dart';
 
 import '../your_attandence/widget/dropdown.dart';
 import 'Pharmacist_approval_view_model.dart';

@@ -2,8 +2,8 @@ import 'package:ess/Ess_App/src/views/QMS/tempurature-list_view_model.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
-import '../../shared/top_app_bar.dart';
-import '../../styles/app_colors.dart';
+import 'qms_widgets.dart';
+import 'qms_app_colors.dart';
 import 'add_temperature.dart';
 
 class tempurature_list_view extends StatefulWidget {

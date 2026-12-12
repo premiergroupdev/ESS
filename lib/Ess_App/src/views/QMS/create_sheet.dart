@@ -1,11 +1,9 @@
 import 'package:ess/Ess_App/src/base/utils/utils.dart';
-import 'package:ess/Ess_App/src/shared/bottons.dart';
-import 'package:ess/Ess_App/src/views/Loan/customtextfeild.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:stacked/stacked.dart';
-import '../../shared/top_app_bar.dart';
-import '../../styles/app_colors.dart';
+import 'qms_widgets.dart';
+import 'qms_app_colors.dart';
 import '../Loan/customsearchabledropdown.dart';
 import 'create_sheet_view_model.dart';
 
@@ -39,27 +37,16 @@ class _Create_new_sheetState extends State<Create_new_sheet>
                   (model.isBusy == true)
                       ? Center(child: CircularProgressIndicator(
                     color: AppColors.primary,))
-
-
                       :  model.warehouse.isEmpty
                       ? Container()
                   :
-
-
-
                   Expanded(
                     child:
-
-
                     SizedBox(
                         height: context
                             .screenSize()
                             .height - 145,
-
                         child:
-
-
-
                         SingleChildScrollView(
                           physics: BouncingScrollPhysics(),
                           child: Padding(
@@ -71,7 +58,6 @@ class _Create_new_sheetState extends State<Create_new_sheet>
                                 SizedBox(height: 10,),
                                 Text('Warehouse', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),textAlign: TextAlign.start,),
                                 SizedBox(height: 5,),
-
                                 CustomSearchableDropDown(
                                   items: model.warehouse,
                                   label: model.selectedwarehouse,

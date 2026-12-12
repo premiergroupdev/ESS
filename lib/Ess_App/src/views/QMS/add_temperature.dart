@@ -3,15 +3,13 @@ import 'dart:typed_data';
 
 import 'package:ess/Ess_App/src/services/local/navigation_service.dart';
 import 'package:ess/Ess_App/src/services/remote/api_service.dart';
-import 'package:ess/Ess_App/src/shared/bottons.dart';
-import 'package:ess/Ess_App/src/styles/app_colors.dart';
-import 'package:ess/Ess_App/src/views/Loan/customtextfeild.dart';
+import 'qms_app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../base/utils/constants.dart';
 import '../../models/api_response_models/warehouse_list_model.dart';
-import '../../shared/top_app_bar.dart';
+import 'qms_widgets.dart';
 import 'package:image/image.dart' as img;  // Import the image package
 import 'package:image_picker/image_picker.dart';
 

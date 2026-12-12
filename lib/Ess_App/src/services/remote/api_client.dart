@@ -32,7 +32,8 @@ class ApiClient {
 
 
   ResponseWrapper _response(Response? response) {
-    var data = jsonDecode(response?.data);
+    final raw = response?.data;
+    var data = raw is String ? jsonDecode(raw) : raw;
     return ResponseWrapper(
       data: data['data'],
       message: response?.statusMessage,
@@ -42,16 +43,16 @@ class ApiClient {
 
   Future<dynamic> getReq(
 
-    String uri, {
-    Map<String, dynamic>? queryParameters,
+      String uri, {
+        Map<String, dynamic>? queryParameters,
         Map<String, dynamic>? headers,
-    Options? options,
-    CancelToken? cancelToken,
+        Options? options,
+        CancelToken? cancelToken,
 
-    ProgressCallback? onReceiveProgress,
-  }
+        ProgressCallback? onReceiveProgress,
+      }
 
-  ) async {
+      ) async {
     try {
       print(uri);
       var response = await _dio?.get(
@@ -108,32 +109,32 @@ class ApiClient {
   }
 
   Future<dynamic> postReq(
-    String uri, {
-    data,
+      String uri, {
+        data,
 
-    Map<String, dynamic>? queryParameters,
-    Options? options,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
         Map<String, dynamic>? headers,
-    CancelToken? cancelToken,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
+        CancelToken? cancelToken,
+        ProgressCallback? onSendProgress,
+        ProgressCallback? onReceiveProgress,
 
-  }) async {
+      }) async {
 
-      print("url: ${uri}");
-      print("data: ${data}");
-      var response = await _dio?.post(
-        uri,
-        data: data,
-        queryParameters: queryParameters,
-        options: Options(headers: headers),
+    print("url: ${uri}");
+    print("data: ${data}");
+    var response = await _dio?.post(
+      uri,
+      data: data,
+      queryParameters: queryParameters,
+      options: Options(headers: headers),
 
-        cancelToken: cancelToken,
-        onSendProgress: onSendProgress,
-        onReceiveProgress: onReceiveProgress,
-      );
-      print("res: ${response}");
-      return response;
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+    print("res: ${response}");
+    return response;
     // } on SocketException catch (e) {
     //   throw SocketException(e.toString());
     // } on FormatException catch (_) {
@@ -144,14 +145,14 @@ class ApiClient {
   }
 
   Future<ResponseWrapper<dynamic>> patchReq(
-    String uri, {
-    data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
+      String uri, {
+        data,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+        ProgressCallback? onSendProgress,
+        ProgressCallback? onReceiveProgress,
+      }) async {
     try {
       var response = await _dio?.patch(
         uri,
@@ -174,14 +175,14 @@ class ApiClient {
   }
 
   Future<ResponseWrapper<dynamic>> putReq(
-    String uri, {
-    data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-    ProgressCallback? onSendProgress,
-    ProgressCallback? onReceiveProgress,
-  }) async {
+      String uri, {
+        data,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+        ProgressCallback? onSendProgress,
+        ProgressCallback? onReceiveProgress,
+      }) async {
     try {
       var response = await _dio?.put(
         uri,
@@ -203,12 +204,12 @@ class ApiClient {
   }
 
   Future<ResponseWrapper<dynamic>> deleteReq(
-    String uri, {
-    data,
-    Map<String, dynamic>? queryParameters,
-    Options? options,
-    CancelToken? cancelToken,
-  }) async {
+      String uri, {
+        data,
+        Map<String, dynamic>? queryParameters,
+        Options? options,
+        CancelToken? cancelToken,
+      }) async {
     try {
       var response = await _dio?.delete(
         uri,
@@ -227,4 +228,3 @@ class ApiClient {
     }
   }
 }
-

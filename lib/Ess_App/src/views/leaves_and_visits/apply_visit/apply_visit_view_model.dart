@@ -126,7 +126,12 @@ class ApplyVisitViewModel extends ReactiveViewModel with AuthViewModel, ApiViewM
         Constants.customSuccessSnack(context, "Your Application Submitted Successfully");
         NavService.visits();
       } else {
-        Constants.customErrorSnack(context, "Your Application Not Submit, Try Again");
+        Constants.customErrorSnack(
+          context,
+          (data != null && data.toString().trim().isNotEmpty)
+              ? data.toString()
+              : "Your Application Not Submit, Try Again",
+        );
       }
     }, failure: (error) {
       Constants.customErrorSnack(context, error.toString());
