@@ -12,10 +12,26 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Finding details screen
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Folder on the server where resolution attachments are stored.
+/// The API only returns the file name ("attachments"), so the full link is
+/// built as  <base> + <file name>.
+/// TODO: confirm this folder with the backend (where qms_add_resolution.php
+/// saves the uploaded file) - it is the only line to change.
+const String kQmsAttachmentBaseUrl =
+    'https://premierspulse.com/ess/uploads/qms_resolutions/';
+
+String qmsFormatDate(String raw) {
+  final t = raw.trim();
+  if (t.isEmpty) return '—';
+  final d = DateTime.tryParse(t);
+  return d == null ? t : DateFormat('dd MMM yyyy').format(d);
+}
 
 /// Read-only details of one finding.
 ///
@@ -59,8 +75,16 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
     if (submitted == true && mounted) Navigator.of(context).pop(true);
   }
 
+  void _openViewResolution() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => _ViewResolutionDialog(finding: widget.finding),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bool closed = qmsIsClosed(widget.finding.status);
     final bool resolved = qmsIsResolved(widget.finding.status);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -69,18 +93,19 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
         backgroundColor: QmsColors.bg,
         body: Column(
           children: [
-            _buildHeader(context, resolved),
+            _buildHeader(context, resolved, closed),
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
                 child: Column(
                   children: [
-                    if (resolved) ...[
-                      _buildResolvedBanner(),
+                    if (closed || resolved) ...[
+                      _buildResolvedBanner(closed),
                       const SizedBox(height: 14),
                     ],
                     _buildInfoCard(),
+
                   ],
                 ),
               ),
@@ -92,7 +117,7 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
   }
 
   // ── header (Add Resolution button lives here) ────────────────────────────
-  Widget _buildHeader(BuildContext context, bool resolved) {
+  Widget _buildHeader(BuildContext context, bool resolved, bool closed) {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       child: Container(
@@ -155,11 +180,12 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
                       ],
                     ),
                   ),
-                  // hidden when the finding is resolved
-                  if (!resolved) ...[
+                  // closed -> View Resolution, resolved -> hidden,
+                  // otherwise -> Add Resolution
+                  if (closed || !resolved) ...[
                     const SizedBox(width: 10),
                     InkWell(
-                      onTap: _openAddResolution,
+                      onTap: closed ? _openViewResolution : _openAddResolution,
                       borderRadius: BorderRadius.circular(22),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -178,11 +204,15 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.edit_note_rounded,
-                                color: QmsColors.mid, size: 20),
+                            Icon(
+                                closed
+                                    ? Icons.visibility_outlined
+                                    : Icons.edit_note_rounded,
+                                color: QmsColors.mid,
+                                size: 20),
                             const SizedBox(width: 6),
                             Text(
-                              'Add Resolution',
+                              closed ? 'View Resolution' : 'Add Resolution',
                               style: TextStyling.bold14.copyWith(
                                   fontSize: 12.5, color: QmsColors.mid),
                             ),
@@ -206,7 +236,7 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
     decoration: BoxDecoration(shape: BoxShape.circle, color: color),
   );
 
-  Widget _buildResolvedBanner() {
+  Widget _buildResolvedBanner(bool closed) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -221,7 +251,9 @@ class _QmsFindingDetailsViewState extends State<QmsFindingDetailsView> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'This finding is resolved. No further resolutions can be added.',
+              closed
+                  ? 'This finding is closed. Tap "View Resolution" to see the resolution and closure details.'
+                  : 'This finding is resolved. No further resolutions can be added.',
               style: TextStyling.text14
                   .copyWith(fontSize: 13, color: QmsColors.deep),
             ),
@@ -339,7 +371,7 @@ class _AddResolutionDialogState extends State<_AddResolutionDialog> {
   static const String _basicAuth = 'Basic RVNTOngyRnN0VnN5eg==';
 
   static const int _maxBytes = 5 * 1024 * 1024; // 5 MB
-  static const List<String> _allowedExt = ['jpg', 'jpeg', 'png', 'pdf'];
+  static const List<String> _allowedExt = ['jpg', 'jpeg', 'png', 'pdf', 'xls', 'xlsx'];
 
   final TextEditingController _remarks = TextEditingController();
   PlatformFile? _file;
@@ -364,6 +396,13 @@ class _AddResolutionDialogState extends State<_AddResolutionDialog> {
     return e == 'jpg' || e == 'jpeg' || e == 'png';
   }
 
+  static IconData _fileIcon(String name) {
+    final e = name.split('.').last.toLowerCase();
+    return (e == 'xls' || e == 'xlsx')
+        ? Icons.table_chart_rounded
+        : Icons.picture_as_pdf_rounded;
+  }
+
   static MediaType _mediaType(String name) {
     switch (name.split('.').last.toLowerCase()) {
       case 'jpg':
@@ -373,6 +412,11 @@ class _AddResolutionDialogState extends State<_AddResolutionDialog> {
         return MediaType('image', 'png');
       case 'pdf':
         return MediaType('application', 'pdf');
+      case 'xls':
+        return MediaType('application', 'vnd.ms-excel');
+      case 'xlsx':
+        return MediaType('application',
+            'vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       default:
         return MediaType('application', 'octet-stream');
     }
@@ -400,7 +444,7 @@ class _AddResolutionDialogState extends State<_AddResolutionDialog> {
       if (!_allowedExt.contains(ext)) {
         setState(() {
           _file = null;
-          _fileError = 'Only JPG, JPEG, PNG and PDF files are allowed.';
+          _fileError = 'Only JPG, JPEG, PNG, PDF, XLS and XLSX files are allowed.';
         });
         return;
       }
@@ -760,7 +804,7 @@ class _AddResolutionDialogState extends State<_AddResolutionDialog> {
                       Icons.image_outlined,
                       color: QmsColors.mid),
                 )
-                    : const Icon(Icons.picture_as_pdf_rounded,
+                    : Icon(_fileIcon(f.name),
                     color: QmsColors.mid, size: 28),
               ),
             ),
@@ -803,7 +847,7 @@ class _AddResolutionDialogState extends State<_AddResolutionDialog> {
         const SizedBox(height: 6),
         Text(
           _fileError ??
-              'Allowed formats: JPG, JPEG, PNG and PDF. Maximum file size: 5 MB.',
+              'Allowed formats: JPG, JPEG, PNG, PDF, XLS and XLSX. Maximum file size: 5 MB.',
           style: TextStyling.caption.copyWith(
             color: _fileError != null ? const Color(0xFFC62828) : null,
           ),
@@ -930,6 +974,280 @@ class _InfoTile extends StatelessWidget {
           child,
         ],
       ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// "View resolution" popup (closed findings)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ViewResolutionDialog extends StatelessWidget {
+  final QmsFinding finding;
+  const _ViewResolutionDialog({required this.finding});
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
+              decoration:
+              const BoxDecoration(gradient: QmsColors.headerGradient),
+              child: Row(
+                children: [
+                  Container(
+                    height: 38,
+                    width: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withOpacity(0.3)),
+                    ),
+                    child: const Icon(Icons.fact_check_outlined,
+                        color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Resolution Details',
+                      style: TextStyling.bold14
+                          .copyWith(fontSize: 16.5, color: Colors.white),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    tooltip: 'Close',
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: _ResolutionBody(finding: finding),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: QmsColors.mid,
+                    side: BorderSide(color: QmsColors.mid.withOpacity(0.45)),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: Text('Close',
+                      style:
+                      TextStyling.bold14.copyWith(color: QmsColors.mid)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Resolution section + closure section + attachment.
+class _ResolutionBody extends StatelessWidget {
+  final QmsFinding finding;
+  const _ResolutionBody({required this.finding});
+
+  static final TextStyle _valueStyle = TextStyling.bold14
+      .copyWith(fontSize: 13.5, height: 1.4, color: AppColors.black);
+
+  static String _show(String v) {
+    final t = qmsOneLine(v);
+    return t.isEmpty ? '—' : t;
+  }
+
+  static Widget _heading(String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      t,
+      style: TextStyling.bold14
+          .copyWith(fontSize: 14, color: QmsColors.deep),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final f = finding;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _heading('Resolution'),
+        _InfoTile(
+          label: 'Resolution Date',
+          child: Text(qmsFormatDate(f.resolutionDate), style: _valueStyle),
+        ),
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: 'Resolution Remarks',
+          child: Text(_show(f.resolutionRemarks), style: _valueStyle),
+        ),
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: 'Attachment',
+          child: _AttachmentTile(fileName: f.attachment),
+        ),
+        const SizedBox(height: 18),
+        _heading('Closure'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _InfoTile(
+                label: 'Status',
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: QmsPillChip(qmsStatusPill(f.status)),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _InfoTile(
+                label: 'Close Date',
+                child: Text(qmsFormatDate(f.closeDate), style: _valueStyle),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: 'Closed By',
+          child: Text(
+            f.closedUserName.trim().isEmpty
+                ? '—'
+                : (f.closedUserCode.trim().isEmpty
+                ? f.closedUserName.trim()
+                : '${f.closedUserName.trim()} (${f.closedUserCode.trim()})'),
+            style: _valueStyle,
+          ),
+        ),
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: 'Close Remarks',
+          child: Text(_show(f.closeRemarks), style: _valueStyle),
+        ),
+      ],
+    );
+  }
+}
+
+/// File chip: thumbnail for images, PDF icon otherwise, with a download /
+/// open button. Shows "No attachment" when the finding has none.
+class _AttachmentTile extends StatelessWidget {
+  final String fileName;
+  const _AttachmentTile({required this.fileName});
+
+  String get _url {
+    final n = fileName.trim();
+    if (n.startsWith('http://') || n.startsWith('https://')) return n;
+    return '$kQmsAttachmentBaseUrl${Uri.encodeComponent(n)}';
+  }
+
+  bool get _isImage {
+    final e = fileName.split('.').last.toLowerCase();
+    return e == 'jpg' || e == 'jpeg' || e == 'png';
+  }
+
+  bool get _isExcel {
+    final e = fileName.split('.').last.toLowerCase();
+    return e == 'xls' || e == 'xlsx';
+  }
+
+  Future<void> _download(BuildContext context) async {
+    try {
+      final ok = await launchUrl(Uri.parse(_url),
+          mode: LaunchMode.externalApplication);
+      if (!ok && context.mounted) {
+        Constants.customErrorSnack(context, 'Could not open the attachment.');
+      }
+    } catch (e) {
+      print('QMS attachment open error: $e');
+      if (context.mounted) {
+        Constants.customErrorSnack(context, 'Could not open the attachment.');
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (fileName.trim().isEmpty) {
+      return Text('No attachment', style: TextStyling.text14);
+    }
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 48,
+            width: 48,
+            color: Colors.white,
+            child: _isImage
+                ? Image.network(
+              _url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const Icon(
+                  Icons.image_outlined,
+                  color: QmsColors.mid),
+            )
+                : Icon(_isExcel ? Icons.table_chart_rounded : Icons.picture_as_pdf_rounded,
+                color: QmsColors.mid, size: 26),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            fileName.trim(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyling.bold14
+                .copyWith(fontSize: 12.5, color: AppColors.black),
+          ),
+        ),
+        const SizedBox(width: 6),
+        InkWell(
+          onTap: () => _download(context),
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              gradient: QmsColors.buttonGradient,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.download_rounded,
+                    color: Colors.white, size: 18),
+                const SizedBox(width: 4),
+                Text('Download',
+                    style: TextStyling.bold14
+                        .copyWith(fontSize: 12, color: Colors.white)),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

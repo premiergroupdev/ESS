@@ -28,6 +28,15 @@ class QmsFinding {
   final String assignedUserName;
   final String completionDate;
 
+  // resolution / closure details (filled once the finding has been actioned)
+  final String resolutionDate;
+  final String resolutionRemarks;
+  final String closeDate;
+  final String closeRemarks;
+  final String attachment; // file name only, e.g. "166a78dd....jpg"
+  final String closedUserCode;
+  final String closedUserName;
+
   const QmsFinding({
     required this.id,
     required this.auditId,
@@ -40,6 +49,13 @@ class QmsFinding {
     required this.assignedUserCode,
     required this.assignedUserName,
     required this.completionDate,
+    this.resolutionDate = '',
+    this.resolutionRemarks = '',
+    this.closeDate = '',
+    this.closeRemarks = '',
+    this.attachment = '',
+    this.closedUserCode = '',
+    this.closedUserName = '',
   });
 
   static String _s(dynamic v) => v == null ? '' : v.toString();
@@ -57,6 +73,13 @@ class QmsFinding {
     assignedUserCode: _s(j['assigned_user_code']),
     assignedUserName: _s(j['assigned_user_name']),
     completionDate: _s(j['completion_date']),
+    resolutionDate: _s(j['resolution_date']),
+    resolutionRemarks: _s(j['resolution_remarks']),
+    closeDate: _s(j['close_date']),
+    closeRemarks: _s(j['close_remarks']),
+    attachment: _s(j['attachments']),
+    closedUserCode: _s(j['closed_user_code']),
+    closedUserName: _s(j['closed_user_name']),
   );
 }
 
@@ -416,6 +439,10 @@ String _titleCase(String raw) {
 bool qmsIsResolved(String raw) =>
     raw.trim().toLowerCase().replaceAll(' ', '_') == 'resolved';
 
+/// True when the finding is closed (resolution can only be viewed).
+bool qmsIsClosed(String raw) =>
+    raw.trim().toLowerCase().replaceAll(' ', '_') == 'closed';
+
 /// Collapses line breaks inside a sentence into single spaces.
 String qmsOneLine(String s) => s.replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' ').trim();
 
@@ -427,6 +454,7 @@ QmsPill qmsStatusPill(String raw) {
       return QmsPill(label, const Color(0xFF1565C0), const Color(0xFFE3F0FB));
     case 'open':
       return QmsPill(label, const Color(0xFFB26A00), const Color(0xFFFFF1D6));
+    case 'closed':
     case 'resolved':
     case 'completed':
     case 'done':
