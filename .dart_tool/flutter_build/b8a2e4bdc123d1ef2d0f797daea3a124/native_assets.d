@@ -1,0 +1,1 @@
+ /Volumes/Mac\ Online/UProjESSClone/Untitled/ESS/.dart_tool/flutter_build/b8a2e4bdc123d1ef2d0f797daea3a124/native_assets.yaml: 
