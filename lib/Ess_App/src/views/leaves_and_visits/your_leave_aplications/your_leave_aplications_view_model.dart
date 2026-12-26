@@ -27,9 +27,14 @@ class LeaveApplicationsViewModel extends ReactiveViewModel
   init(BuildContext context) async {
     await getLeaveApplicationsData(context);
     leaves.reversed.toList().forEach((element) {
+      print('RAW Test: "${element.leaveDaterange}"');
       var datedInputFormat = DateFormat('EE dd/MM');
-      String leaveStartDate = element.leaveDaterange?.replaceRange(9, 23, "") ?? "";
-      String leaveEndDate = element.leaveDaterange?.replaceRange(0, 14, "") ?? "";
+      final dates = RegExp(r'[A-Za-z]{3} \d{1,2}-[A-Za-z]{3}')
+          .allMatches(element.leaveDaterange ?? "")
+          .map((m) => m.group(0)!)
+          .toList();
+      String leaveStartDate = dates.isNotEmpty ? dates.first : "";
+      String leaveEndDate = dates.length > 1 ? dates.last : leaveStartDate;
       DateTime ad = DateTime.parse("${element.date.toString()} 13:27:00");
       String appliedDate = datedInputFormat.format(ad);
 
